@@ -1,0 +1,82 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, get_json_object
+from pyspark.sql.types import *
+from pyspark.sql.functions import desc, asc
+
+#Δημιουργούμε ένα user schema όπου ορίζουμε την δομή και τις  στήλες που θα χρειαστούμε από το txt αρχείο μας.
+user_schema = StructType([
+    StructField("Date", StringType(), True),
+    StructField("Open", FloatType(), True),
+    StructField("High", FloatType(), True),
+    StructField("Low", FloatType(), True),
+    StructField("Close", FloatType(), True),
+    StructField("Volume", IntegerType(), True),
+    StructField("OpenInt", IntegerType(), True)
+])
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema2").getOrCreate()
+df = spark.read.load("/FileStore/tables/agn_us.txt",format="csv", header=True, schema=user_schema)
+df.printSchema()
+
+# Φιλτράρουμε και εμφανίζουμε τις ημέρες που η τιμή της μετοχής ήταν πάνω απο 35 δολάρια στο άνοιγμα.
+df.filter(col("Open") > 35).show()
+# Εμφανίζουμε το πλήθος των ημερών που η τιμή της μετοχής ήταν πάνω απο 35 δολάρια στο άνοιγμα 
+agn_days_above_35 = df.filter(col("Open") > 35).count()
+
+print("Ημέρες που η τιμή ανοίγματος της μετοχής AGN ήταν πάνω από $35:", agn_days_above_35)
+
+
+
+
+
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, get_json_object
+from pyspark.sql.types import *
+
+user_schema = StructType([
+    StructField("Date", StringType(), True),
+    StructField("Open", FloatType(), True),
+    StructField("High", FloatType(), True),
+    StructField("Low", FloatType(), True),
+    StructField("Close", FloatType(), True),
+    StructField("Volume", IntegerType(), True),
+    StructField("OpenInt", IntegerType(), True)
+])
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema2").getOrCreate()
+df = spark.read.load("/FileStore/tables/ainv_us.txt",format="csv", header=True, schema=user_schema)
+df.printSchema()
+# Φιλτράρουμε και εμφανίζουμε τις ημέρες που η τιμή της μετοχής ήταν πάνω απο 35 δολάρια στο άνοιγμα.
+df.filter(col("Open") > 35).show()
+# Εμφανίζουμε το πλήθος των ημερών που η τιμή της μετοχής ήταν πάνω απο 35 δολάρια στο άνοιγμα
+ainv_days_above_35 = df.filter(col("Open") > 35).count()
+print("Ημέρες που η τιμή ανοίγματος της μετοχής AINV ήταν πάνω από $35:", ainv_days_above_35)
+
+
+
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, get_json_object
+from pyspark.sql.types import *
+
+user_schema = StructType([
+    StructField("Date", StringType(), True),
+    StructField("Open", FloatType(), True),
+    StructField("High", FloatType(), True),
+    StructField("Low", FloatType(), True),
+    StructField("Close", FloatType(), True),
+    StructField("Volume", IntegerType(), True),
+    StructField("OpenInt", IntegerType(), True)
+])
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema2").getOrCreate()
+df = spark.read.load("/FileStore/tables/ale_us.txt",format="csv", header=True, schema=user_schema)
+df.printSchema()
+# Φιλτράρουμε και εμφανίζουμε τις ημέρες που η τιμή της μετοχής ήταν πάνω απο 35 δολάρια στο άνοιγμα.
+df.filter(col("Open") > 35).show()
+# Εμφανίζουμε το πλήθος των ημερών που η τιμή της μετοχής ήταν πάνω απο 35 δολάρια στο άνοιγμα
+ale_days_above_35 = df.filter(col("Open") > 35).count()
+print("Ημέρες που η τιμή ανοίγματος της μετοχής ALE ήταν πάνω από $35:", ale_days_above_35)

@@ -1,0 +1,69 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import month
+
+# Δημιουργία του Spark Session
+spark = SparkSession.builder.appName("StockAnalysis").getOrCreate()
+
+# Διαβάζουμε τα δεδομένα από το αρχείο κειμένου (txt)
+file_path = "/FileStore/tables/agn_us.txt"
+df = spark.read.csv(file_path, header=True, inferSchema=True, sep=",")
+
+# Προσθήκη στήλης 'Month' που περιέχει το μήνα από τη στήλη 'Date'
+df = df.withColumn("Month", month(df["Date"]))
+
+# Υπολογισμός μέσων όρων ανά μήνα για το άνοιγμα, το κλείσιμο και τον όγκο
+result = df.groupBy("Month").agg({"Open": "avg", "Close": "avg", "Volume": "avg"})
+
+# Εμφάνιση του αποτελέσματος με σειρά αυξανόμενης αριθμητικής τιμής του μήνα
+result = result.orderBy("Month")
+
+# Εμφάνιση του αποτελέσματος
+result.show()
+
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import month
+
+# Δημιουργία του Spark Session
+spark = SparkSession.builder.appName("StockAnalysis").getOrCreate()
+
+# Διαβάζουμε τα δεδομένα από το αρχείο κειμένου (txt)
+file_path = "/FileStore/tables/ainv_us.txt"
+df = spark.read.csv(file_path, header=True, inferSchema=True, sep=",")
+
+# Προσθήκη στήλης 'Month' που περιέχει το μήνα από τη στήλη 'Date'
+df = df.withColumn("Month", month(df["Date"]))
+
+# Υπολογισμός μέσων όρων ανά μήνα για ανοίγματα, κλεισίματα και όγκο
+result = df.groupBy("Month").agg({"Open": "avg", "Close": "avg", "Volume": "avg"})
+
+# Εμφάνιση του αποτελέσματος με σειρά αυξανόμενης αριθμητικής τιμής του μήνα
+result = result.orderBy("Month")
+
+# Εμφάνιση του αποτελέσματος
+result.show()
+
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import month
+
+# Δημιουργία του Spark Session
+spark = SparkSession.builder.appName("StockAnalysis").getOrCreate()
+
+# Διαβάζουμε τα δεδομένα από το αρχείο κειμένου (txt)
+file_path = "/FileStore/tables/ale_us.txt"
+df = spark.read.csv(file_path, header=True, inferSchema=True, sep=",")
+
+# Προσθήκη στήλης 'Month' που περιέχει το μήνα από τη στήλη 'Date'
+df = df.withColumn("Month", month(df["Date"]))
+
+# Υπολογισμός μέσων όρων ανά μήνα για ανοίγματα, κλεισίματα και όγκο
+result = df.groupBy("Month").agg({"Open": "avg", "Close": "avg", "Volume": "avg"})
+
+# Εμφάνιση του αποτελέσματος με σειρά αυξανόμενης αριθμητικής τιμής του μήνα
+result = result.orderBy("Month")
+
+# Εμφάνιση του αποτελέσματος
+result.show()

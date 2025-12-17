@@ -1,0 +1,137 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, year, max, min
+
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema2").getOrCreate()
+
+# Ορισμός του σχήματος για τα δεδομένα
+user_schema = StructType([
+    StructField("Date", StringType(), True),
+    StructField("Open", FloatType(), True),
+    StructField("High", FloatType(), True),
+    StructField("Low", FloatType(), True),
+    StructField("Close", FloatType(), True),
+    StructField("Volume", IntegerType(), True),
+    StructField("OpenInt", IntegerType(), True)
+])
+
+# Φόρτωση των δεδομένων
+df = spark.read.load("/FileStore/tables/agn_us.txt", format="csv", header=True, schema=user_schema)
+
+# Προσθήκη μιας νέας στήλης με τη χρονιά
+df = df.withColumn("Year", year(col("Date")))
+
+# Υπολογισμός του μέγιστου άνοιγματος (Open) ανά χρονιά
+max_open_df = df.groupBy("Year").agg(max("Open").alias("MaxOpen"))
+max_open_by_year = max_open_df.orderBy(desc("MaxOpen"))
+print("Οι χρονιές που κάθε μετοχή σημείωσε την υψηλότερη τιμή στο άνοιγμα για την μετοχή Agn:")
+max_open_by_year.show()
+# Υπολογισμός του ελάχιστου κλεισίματος (Close) ανά χρονιά
+min_close_df = df.groupBy("Year").agg(min("Close").alias("MinClose"))
+min_close_by_year = min_close_df.orderBy(asc("MinClose"))
+print("Οι χρονιές που κάθε μετοχή σημείωσε την χαμηλότερη τιμή στο κλείσιμο για την μετοχή Agn:")
+min_close_by_year.show()
+# Εύρεση του χρόνου με το υψηλότερο άνοιγμα
+max_open_year = max_open_df.orderBy(col("MaxOpen").desc()).first()["Year"]
+
+# Εύρεση του χρόνου με το χαμηλότερο κλείσιμο
+min_close_year = min_close_df.orderBy(col("MinClose")).first()["Year"]
+
+print("Χρονιά με το υψηλότερο άνοιγμα:", max_open_year)
+print("Χρονιά με το χαμηλότερο κλείσιμο:", min_close_year)
+
+
+
+
+
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, year, max, min
+
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema2").getOrCreate()
+
+# Ορισμός του σχήματος για τα δεδομένα
+user_schema = StructType([
+    StructField("Date", StringType(), True),
+    StructField("Open", FloatType(), True),
+    StructField("High", FloatType(), True),
+    StructField("Low", FloatType(), True),
+    StructField("Close", FloatType(), True),
+    StructField("Volume", IntegerType(), True),
+    StructField("OpenInt", IntegerType(), True)
+])
+
+# Φόρτωση των δεδομένων
+df = spark.read.load("/FileStore/tables/ainv_us.txt", format="csv", header=True, schema=user_schema)
+
+# Προσθήκη μιας νέας στήλης με τη χρονιά
+df = df.withColumn("Year", year(col("Date")))
+
+# Υπολογισμός του μέγιστου άνοιγματος (Open) ανά χρονιά
+max_open_df = df.groupBy("Year").agg(max("Open").alias("MaxOpen"))
+max_open_by_year = max_open_df.orderBy(desc("MaxOpen"))
+print("Οι χρονιές που κάθε μετοχή σημείωσε την υψηλότερη τιμή στο άνοιγμα για την μετοχή Ainv:")
+max_open_by_year.show()
+# Υπολογισμός του ελάχιστου κλεισίματος (Close) ανά χρονιά
+min_close_df = df.groupBy("Year").agg(min("Close").alias("MinClose"))
+min_close_by_year = min_close_df.orderBy(asc("MinClose"))
+print("Οι χρονιές που κάθε μετοχή σημείωσε την χαμηλότερη τιμή στο κλείσιμο για την μετοχή Ainv:")
+min_close_by_year.show()
+# Εύρεση του χρόνου με το υψηλότερο άνοιγμα
+max_open_year = max_open_df.orderBy(col("MaxOpen").desc()).first()["Year"]
+
+# Εύρεση του χρόνου με το χαμηλότερο κλείσιμο
+min_close_year = min_close_df.orderBy(col("MinClose")).first()["Year"]
+
+print("Χρονιά με το υψηλότερο άνοιγμα:", max_open_year)
+print("Χρονιά με το χαμηλότερο κλείσιμο:", min_close_year)
+
+
+
+
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, year, max, min
+
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema2").getOrCreate()
+
+# Ορισμός του σχήματος για τα δεδομένα
+user_schema = StructType([
+    StructField("Date", StringType(), True),
+    StructField("Open", FloatType(), True),
+    StructField("High", FloatType(), True),
+    StructField("Low", FloatType(), True),
+    StructField("Close", FloatType(), True),
+    StructField("Volume", IntegerType(), True),
+    StructField("OpenInt", IntegerType(), True)
+])
+
+# Φόρτωση των δεδομένων
+df = spark.read.load("/FileStore/tables/ale_us.txt", format="csv", header=True, schema=user_schema)
+
+# Προσθήκη μιας νέας στήλης με τη χρονιά
+df = df.withColumn("Year", year(col("Date")))
+
+# Υπολογισμός του μέγιστου άνοιγματος (Open) ανά χρονιά
+max_open_df = df.groupBy("Year").agg(max("Open").alias("MaxOpen"))
+max_open_by_year = max_open_df.orderBy(desc("MaxOpen"))
+print("Οι χρονιές που κάθε μετοχή σημείωσε την υψηλότερη τιμή στο άνοιγμα για την μετοχή Ale:")
+max_open_by_year.show()
+# Υπολογισμός του ελάχιστου κλεισίματος (Close) ανά χρονιά
+min_close_df = df.groupBy("Year").agg(min("Close").alias("MinClose"))
+min_close_by_year = min_close_df.orderBy(asc("MinClose"))
+print("Οι χρονιές που κάθε μετοχή σημείωσε την χαμηλότερη τιμή στο κλείσιμο για την μετοχή Ale:")
+min_close_by_year.show()
+# Εύρεση του χρόνου με το υψηλότερο άνοιγμα
+max_open_year = max_open_df.orderBy(col("MaxOpen").desc()).first()["Year"]
+
+# Εύρεση του χρόνου με το χαμηλότερο κλείσιμο
+min_close_year = min_close_df.orderBy(col("MinClose")).first()["Year"]
+
+print("Χρονιά με το υψηλότερο άνοιγμα:", max_open_year)
+print("Χρονιά με το χαμηλότερο κλείσιμο:", min_close_year)
+

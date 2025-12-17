@@ -1,0 +1,51 @@
+import json
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, date_trunc, date_format
+
+# Αρχικοποίηση του SparkSession
+spark = SparkSession.builder.appName("TimestampTemp").getOrCreate()
+
+file_path = "/FileStore/tables/hum.txt" 
+data = spark.read.text(file_path).rdd.map(lambda row: row.value)
+
+# Αρχικοποιούμε δύο λίστες όπου θα τοποθετήσουμε τα timestamps και τις υγρασίες από τα δεδομένα μας
+timestamps = []
+hums = []
+
+# Προσπελάυνουμε κάθε γραμμή με τα δεδομένα
+for line in data.collect():
+    # Προσπελαύνουμε την μορφοποιημένη γραμμή JSON
+    parsed_line = json.loads(line)
+
+# Εξάγουμε τα timestamps και τις υγρασίες
+    for timestamp, temp in parsed_line.items():
+        timestamps.append(timestamp)
+        hums.append(temp)
+
+# Δημιουργούμε ένα Spark DataFrame με δύο στήλες: Datetime και Hums
+df = spark.createDataFrame(zip(timestamps, hums), ["Datetime", "Hums"])
+
+#Μετατροπή της στήλης 'Datetime' σε τύπο timestamp
+df = df.withColumn("Datetime", col("Datetime").cast("timestamp"))
+
+#Αφαίρεση της ώρας από το πεδίο ημερομηνίας
+df = df.withColumn("DateOnly", date_format(date_trunc("day", col("Datetime")), "yyyy-MM-dd"))
+
+#Εμφάνιση του DataFrame
+display(df.select("DateOnly", "Hums"))
+from pyspark.sql.functions import month, stddev_pop
+
+#Εξαγωγή του μήνα από τη στήλη 'Datetime'
+df = df.withColumn("Month", month(col("Datetime")))
+
+#Υπολογισμός της τυπικής απόκλισης για κάθε μήνα
+result_df = df.groupBy("Month").agg(stddev_pop("Hums").alias("ΤυπικήΑπόκλιση"))
+
+#Εύρεση του μήνα με τη μέγιστη τυπική απόκλιση
+max_std_dev_month_row = result_df.orderBy("ΤυπικήΑπόκλιση", ascending=False).first()
+max_std_dev_month = max_std_dev_month_row["Month"]
+max_std_dev_temp = df.filter(col("Month") == max_std_dev_month).select("Datetime", "Hums")
+
+#Εμφάνιση του αποτελέσματος
+print(f"Ο μήνας με τη μέγιστη τυπική απόκλιση στις τιμές υγρασίας είναι ο {max_std_dev_month}ο μήνας με Τυπική Απόκλιση:{max_std_dev_month_row}.")
+

@@ -1,0 +1,80 @@
+import json
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, date_trunc, date_format, collect_list, expr
+from pyspark.sql.types import FloatType
+from pyspark.sql import functions as F
+
+# Αρχικοποίηση του SparkSession
+spark = SparkSession.builder.appName("TimestampTemp").getOrCreate()
+
+file_path1 = "/FileStore/tables/tempm-3.txt" 
+data = spark.read.text(file_path1).rdd.map(lambda row: row.value)
+
+# Εξάγουμε τα timestamps και τις θερμοκρασίες
+timestamps = []
+temps = []
+
+# Προσπελάυνουμε κάθε γραμμή με τα δεδομένα
+for line in data.collect():
+    # Προσπελαύνουμε την μορφοποιημένη γραμμή JSON
+    parsed_line = json.loads(line)
+
+# Εξάγουμε τα timestamps και τις θερμοκρασίες
+    for timestamp, temp in parsed_line.items():
+        timestamps.append(timestamp)
+        temps.append(temp)
+
+# Δημιουργούμε ένα Spark DataFrame με δύο στήλες: Datetime και Temp
+df1 = spark.createDataFrame(zip(timestamps, temps), ["Datetime", "Temp"])
+
+# Μετατροπή της στήλης 'Datetime' σε τύπο timestamp
+df1 = df1.withColumn("Datetime", col("Datetime").cast("timestamp"))
+
+#Μετατρέπουμε την στήλη Temp απο αλφαριθμητικό σε Float και την μετονομάζουμε σε Temperature
+df1 = df1.withColumn('Temperature', df1['Temp'].cast(FloatType()))
+
+file_path2 = "/FileStore/tables/hum.txt" 
+data = spark.read.text(file_path2).rdd.map(lambda row: row.value)
+
+# Εξάγουμε τα timestamps και τις υγρασίες
+timestamps = []
+hums = []
+
+
+for line in data.collect():
+   
+    parsed_line = json.loads(line)
+
+    for timestamp, temp in parsed_line.items():
+        timestamps.append(timestamp)
+        hums.append(temp)
+
+# Δημιουργούμε ένα Spark DataFrame με δύο στήλες: Datetime και Hums
+df2 = spark.createDataFrame(zip(timestamps, hums), ["Datetime", "Hums"])
+
+#Μετατροπή της στήλης 'Datetime' σε τύπο timestamp
+df2 = df2.withColumn("Datetime", col("Datetime").cast("timestamp"))
+
+#Μετατροπή της στήλης 'Hums' σε τύπο δεδομένων Float
+df2 = df2.withColumn('Hums', df2['Hums'].cast(FloatType()))
+
+# Ενώνουμε τα δύο DataFrames βάση του πεδίου 'DateOnly'
+final_df = df1.join(df2, "DateTime", "inner")
+
+# Εμφανίζουμε τις επιλεγμένες στήλες:DateTime,Temperature,Hums
+final_df = final_df.select("DateTime","Temperature","Hums")
+
+display(final_df)
+
+# Υπολογισμός δείκτη δυσφορίας (DI)
+final_df = final_df.withColumn("DI", col("Temperature") - 0.55 * (1 - 0.01 * col("Hums")) * (col("Temperature") - 14.5))
+display(final_df)
+# Εύρεση μέγιστης και ελάχιστης τιμής του δείκτη δυσφορίας
+result = final_df.agg(F.max("DI").alias("Max_DI"), F.min("DI").alias("Min_DI")).collect()
+
+# Εμφάνιση αποτελεσμάτων
+max_di = result[0]["Max_DI"]
+min_di = result[0]["Min_DI"]
+
+print("Η μέγιστη τιμή του δείκτη δυσφορίας είναι:", max_di)
+print("Η ελάχιστη τιμή του δείκτη δυσφορίας είναι:", min_di)

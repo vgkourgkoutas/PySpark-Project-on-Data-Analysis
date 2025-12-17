@@ -1,0 +1,30 @@
+# Ταξινόμηση του DataFrame βάσει της στήλης "Open" με φθίνουσα σειρά
+highest_open_df = df.orderBy(desc("Open"))
+print("Οι μέρες με την υψηλότερη τιμή στο άνοιγμα για την μετοχή agn.us είναι:")
+highest_open_df.select("Date","Open").show()
+# Ταξινόμηση του DataFrame βάσει της στήλης "Volume" με φθίνουσα σειρά
+highest_volume_df = df.orderBy(desc("Volume"))
+print("Οι μέρες με την υψηλότερη τιμή στον όγκο για την μετοχή agn.us είναι:")
+highest_volume_df.select("Date","Volume").show()
+
+
+
+# Ταξινόμηση του DataFrame βάσει της στήλης "Open" με φθίνουσα σειρά
+highest_open_df = df.orderBy(desc("Open"))
+print("Οι μέρες με την υψηλότερη τιμή στο άνοιγμα για την μετοχή ainv.us είναι:")
+highest_open_df.select("Date","Open").show()
+# Ταξινόμηση του DataFrame βάσει της στήλης "Volume" με φθίνουσα σειρά
+highest_volume_df = df.orderBy(desc("Volume"))
+print("Οι μέρες με την υψηλότερη τιμή στον όγκο για την μετοχή ainv.us είναι:")
+highest_volume_df.select("Date","Volume").show()
+
+
+
+# Ταξινόμηση του DataFrame βάσει της στήλης "Open" με φθίνουσα σειρά
+highest_open_df = df.orderBy(desc("Open"))
+print("Οι μέρες με την υψηλότερη τιμή στο άνοιγμα για την μετοχή ale.us είναι:")
+highest_open_df.select("Date","Open").show()
+# Ταξινόμηση του DataFrame βάσει της στήλης "Volume" με φθίνουσα σειρά
+highest_volume_df = df.orderBy(desc("Volume"))
+print("Οι μέρες με την υψηλότερη τιμή στον όγκο για την μετοχή ale.us είναι:")
+highest_volume_df.select("Date","Volume").show()

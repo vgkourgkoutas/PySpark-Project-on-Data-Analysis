@@ -1,0 +1,21 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, max
+
+selected_columns = ["GEO/TIME","2006","2007", "2008", "2009", "2010", "2011", "2012", "2013", "2014","2015"]
+selected_df = df.select(selected_columns)
+
+# Αντικαθιστούμε τα κόμματα με κενές συμβολοσειρές στα αλφαριθμητικά 
+# για να μπορέσουμε να τα μετατρέψουμε τύπο δεδομένων Float
+for column in selected_columns[1:]:
+    selected_df = selected_df.withColumn(column, regexp_replace(col(column), ",", "").cast(IntegerType()))
+    
+# Αντικαθιστούμε τις Null τιμές με μηδενικά
+selected_df = selected_df.na.fill(0)
+# Επιλέγουμε κατά την ομαδοποίηση τις χώρες με το μεγαλύτερο αριθμό διανυκτερεύσεων για κάθε έτος
+for year in selected_columns[1:]:
+    result_df = selected_df.groupBy("GEO/TIME").agg(max(year).alias(year))
+    result_df_ordered = result_df.orderBy(col(year), ascending=False)
+    # Εμφάνιση του αποτελέσματος για κάθε έτος
+    print(f"Για το έτος {year}:")
+    result_df_ordered.show(37)
+    print("\n")

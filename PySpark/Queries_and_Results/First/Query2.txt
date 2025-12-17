@@ -1,0 +1,56 @@
+import json
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, date_trunc, date_format, collect_list, expr, max, min, desc, asc
+from pyspark.sql.types import FloatType
+from pyspark.sql import functions as F
+
+# Αρχικοποίηση του SparkSession
+spark = SparkSession.builder.appName("TimestampTemp").getOrCreate()
+
+file_path = "/FileStore/tables/tempm-3.txt" 
+data = spark.read.text(file_path).rdd.map(lambda row: row.value)
+
+#Αρχικοποιούμε δύο λίστες όπου θα τοποθετήσουμε τα timestamps και τις θερμοκρασίες από τα δεδομένα μας
+timestamps = []
+temps = []
+
+# Προσπελάυνουμε κάθε γραμμή με τα δεδομένα
+for line in data.collect():
+    # Προσπελαύνουμε την μορφοποιημένη γραμμή JSON
+    parsed_line = json.loads(line)
+
+# Εξάγουμε τα timestamps και τις θερμοκρασιών 
+    for timestamp, temp in parsed_line.items():
+        timestamps.append(timestamp)
+        temps.append(temp)
+
+#Δημιουργούμε ένα Spark DataFrame με δύο στήλες: Datetime και Temp
+df = spark.createDataFrame(zip(timestamps, temps), ["Datetime", "Temp"])
+
+# Μετατροπή της στήλης 'Datetime' σε τύπο timestamp
+df = df.withColumn("Datetime", col("Datetime").cast("timestamp"))
+
+# Αφαίρεση της ώρας από το πεδίο ημερομηνίας
+df = df.withColumn("DateOnly", date_format(date_trunc("day", col("Datetime")), "yyyy-MM-dd"))
+
+# Κάνουμε μετατροπή των αλφαριθμητικών δεδομένων σε Float τιμές
+df = df.withColumn('Temperature', df['Temp'].cast(FloatType()))
+
+# Εμφάνιση του DataFrame
+df = df.select("DateOnly", "Temperature")
+
+# Υπολογισμός των 10 πιο κρύων μερών
+# Βρίσκουμε την ελάχιστη θερμοκρασία απο κάθε ημέρα και
+# ομαδοποιούμε το αποτέλεσμα ως προς την στήλη DateOnly 
+min_temp_df = df.groupBy("DateOnly").agg(min("Temperature").alias("MinTemp"))
+min_temp = min_temp_df.orderBy(asc("MinTemp"))
+print("Οι 10 πιο κρύες μέρες είναι οι εξής:")
+min_temp.show(10)
+
+# Υπολογισμός των 10 πιο ζεστών μερών
+# Βρίσκουμε την μέγιστη θερμοκρασία απο κάθε ημέρα και
+# ομαδοποιούμε το αποτέλεσμα ως προς την στήλη DateOnly
+max_temp_df = df.groupBy("DateOnly").agg(max("Temperature").alias("MaxTemp"))
+max_temp = max_temp_df.orderBy(desc("MaxTemp"))
+print("Οι 10 πιο ζεστές μέρες είναι οι εξής:")
+max_temp.show(10)

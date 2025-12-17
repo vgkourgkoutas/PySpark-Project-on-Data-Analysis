@@ -1,0 +1,41 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.window import Window
+from pyspark.sql import functions as F
+from pyspark.sql.types import IntegerType
+
+# Δημιουργία του SparkSession
+spark = SparkSession.builder.appName("Thema3").getOrCreate()
+
+# Φόρτωση του αρχείου Csv
+df = spark.read.load("/FileStore/tables/tour_occ_ninat1.csv", format="csv", header=True)
+
+# Επιλογή συγκεκριμένων στηλών που θα χρησιμοποιηθούν
+selected_columns = ["GEO/TIME"] + [str(year) for year in range(2006, 2016)]
+selected_df = df.select(selected_columns)
+
+# Αντικατάσταση των κομμάτων με κενό και μετατροπή των στηλών σε τύπο Integer
+for column in selected_columns[1:]:
+    selected_df = selected_df.withColumn(column, F.regexp_replace(F.col(column), ",", "").cast(IntegerType()))
+
+# Αντικατάσταση των τιμών NULL με 0
+selected_df = selected_df.na.fill(0)
+
+# Ορισμός λίστας για την αποθήκευση των αποτελεσμάτων
+results = []
+
+
+for column in selected_columns[1:]:
+    # Εύρεση της ελάχιστης τιμής και συλλογή της τιμής αυτής με την συνάρτηση collect
+    min_value = selected_df.agg(F.min(column)).collect()[0][0]
+
+    # Φιλτράρισμα των γραμμών όπου η τιμή ισούται με το ελάχιστο
+    min_rows = selected_df.filter(selected_df[column] == min_value).select("GEO/TIME", column)
+
+    # Προσάρτηση των αποτελεσμάτων στην λίστα results σαν τριάδα που περιέχει την χρονιά, την χώρα και τον ελάχιστο αριθμό των διανυκτερεύσεων
+    for row in min_rows.collect():
+        results.append((column, row["GEO/TIME"], row[column]))
+
+# Εκτύπωση των αποτελεσμάτων
+print("Για κάθε χρονιά οι χώρες που είχαν τον ελάχιστο αριθμό διανυκτερεύσεων σε σχέση με τις υπόλοιπες ευρωπαικές χώρες είναι:")
+for result in results:
+    print(f"Year: {result[0]}, Country: {result[1]}, Minimum Overnight Stays: {result[2]}")

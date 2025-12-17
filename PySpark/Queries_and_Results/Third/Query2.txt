@@ -1,0 +1,58 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, regexp_replace
+
+
+# Διαβάζουμε το αρχείο CSV σε ένα DataFrame
+df = spark.read.csv("/FileStore/tables/tour_occ_ninat1.csv", header=True, inferSchema=True)
+
+# Επιλέγουμε τις στήλες που χρειαζόμαστε και αφαιρούμε τα κόμματα από τα νούμερα
+selected_columns = df.select(["GEO/TIME"] + [regexp_replace(col(year), ",", "").alias(year) for year in df.columns[1:]])
+
+# Μετατρέπουμε τις αριθμητικές τιμές από συμβολοσειρές σε ακέραιους αριθμούς
+for year in selected_columns.columns[1:]:
+    selected_columns = selected_columns.withColumn(year, selected_columns[year].cast("int"))
+
+# Αντικαθιστούμε τις Null τιμές με μηδενικά
+selected_columns = selected_columns.na.fill(0)
+# Επιλέγουμε την στήλη που αφορά την Ελλάδα
+greece_df = selected_columns.filter(selected_columns["GEO/TIME"] == "Greece")
+
+# Επιλέγουμε τις υπόλοιπες χώρες για σύγκριση
+countries_to_compare = ["Italy", "Turkey", "France", "Germany (until 1990 former territory of the FRG)", "Portugal"]
+other_countries_df = selected_columns.filter(selected_columns["GEO/TIME"].isin(countries_to_compare))
+
+# Αρχικοποιούμε ένα λεξικό μετρητών για κάθε χώρα
+counters = {country: 0 for country in countries_to_compare}
+
+# Επαναλαμβάνουμε τη διαδικασία για κάθε έτος ξεχωριστά
+for year in range(2006, 2016):
+    print(f"Σύγκριση για το έτος {year}:")
+    
+    # Παίρνουμε την τιμή της Ελλάδας για το συγκεκριμένο έτος
+    greece_value_row = greece_df.select(str(year)).first()
+    # Τοποθετούμε την τιμή που λάβαμε από το συγκεκριμένο έτος και την τοποθετούμε στην μεταβλητή greece_value εφόσον η τιμή δεν είναι None.
+    greece_value = greece_value_row[0] if greece_value_row is not None else 0
+    
+    # Λαμβάνουμε τον αριθμό των διανυκτερεύσεων για τις υπόλοιπες χώρες
+    for country in countries_to_compare:
+        # Επιλέγουμε την χώρα
+        country_df = other_countries_df.filter(other_countries_df["GEO/TIME"] == country)
+        # Επιλέγουμε τον αριθμό της διανυκτέρευσης απο κάθε χώρα για το συγκεκριμένο έτος
+        country_value_row = country_df.select(str(year)).first()
+        # Τοποθετούμε την τιμή που λάβαμε από το συγκεκριμένο έτος και την τοποθετούμε στην μεταβλητή country_value εφόσον η τιμή δεν είναι None.
+        country_value = country_value_row[0] if country_value_row is not None else 0
+
+        # Εκτυπώνουμε την χρονιά 
+        print(f"Για το έτος {year}, η Ελλάδα είχε: {greece_value}, η {country}: {country_value}")
+        # Συγκρίνουμε την τιμή της Ελλάδας με τις τιμές των άλλων χωρών. Αν η τιμή των διανυκτερεύσεων της Ελλάδας είναι μεγαλύτερος από την συγκεκριμένη χώρα
+        # τότε εκτυπώνεται κατάλληλο μήνυμα
+        if greece_value > country_value:
+            print(f"Για το έτος {year}, η Ελλάδα είχε υψηλότερο αριθμό διανυκτερεύσεων από την {country} με τιμή: {greece_value}")
+            # Μετράμε για κάθε χώρα των αριθμό των ετών που η χώρα Ελλάδα έχει μεγαλύτερο αριθμό διανυκτερεύσεων από εκείνη την χώρα 
+            counters[country] += 1
+
+print("\nΑποτελέσματα:")
+
+# Εκτυπώνουμε τον αριθμό των ετών που η Ελλάδα είχε υψηλότερο αριθμό διανυκτερεύσεων από κάθε άλλη χώρα
+for country, count in counters.items():
+    print(f"Η Ελλάδα είχε υψηλότερο αριθμό διανυκτερεύσεων από την {country} για {count} έτη.")

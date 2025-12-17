@@ -1,0 +1,69 @@
+import json
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, date_trunc, date_format, collect_list, expr
+from pyspark.sql.types import FloatType
+from pyspark.sql import functions as F
+
+# Αρχικοποίηση του SparkSession
+spark = SparkSession.builder.appName("TimestampTemp").getOrCreate()
+#Διάβασμα των δεδομένων από το αρχείο tempm.txt
+file_path = "/FileStore/tables/tempm-3.txt"
+data = spark.read.text(file_path).rdd.map(lambda row: row.value)
+
+#Αρχικοποιούμε δύο λίστες όπου θα τοποθετήσουμε τα timestamps και τις θερμοκρασίες από τα δεδομένα μας
+timestamps = []
+temps = []
+
+#Προσπελάυνουμε κάθε γραμμή με τα δεδομένα 
+for line in data.collect():
+    #Προσπελαύνουμε την μορφοποιημένη γραμμή JSON
+    parsed_line = json.loads(line)
+
+#Εξάγουμε τα timestamps και τις θερμοκρασιών 
+    for timestamp, temp in parsed_line.items():
+        timestamps.append(timestamp)
+        temps.append(temp)
+
+#Δημιουργούμε ένα Spark DataFrame με δύο στήλες: Datetime και Temp
+df = spark.createDataFrame(zip(timestamps, temps), ["Datetime", "Temp"])
+
+# Μετατρέπυμε την στήλη 'Datetime' σε τύπο δεδομένων timestamp
+df = df.withColumn("Datetime", col("Datetime").cast("timestamp"))
+
+# Αφαιρούμε την ώρα από το πεδίο της ημερομηνίας
+df = df.withColumn("DateOnly", date_format(date_trunc("day", col("Datetime")), "yyyy-MM-dd"))
+
+# Κάνουμε μετατροπή των αλφαριθμητικών δεδομένων σε Float τιμές
+df = df.withColumn('Temperature', df['Temp'].cast(FloatType()))
+
+# Εμφάνιση του DataFrame 
+df = df.select("DateOnly", "Temperature")
+
+# Ομαδοποίηση των δεδομένων ανά ημέρα
+grouped_df = df.groupBy("DateOnly").agg(collect_list("Temperature").alias("Temperatures"))
+
+# Φιλτράρισμα των ομάδων που προήλθαν από το grouped_df με θερμοκρασίες από 18 έως 22 βαθμούς Κελσίου και δημιουργία καινούριας στήλης TemperatureInRange που θα τοποθετεί τις 
+# θερμοκρασίες που βρίσκονται εντός του πεδίου των θερμοκρασιών 18 έως 22 βαθμών κελσίου. Αν η λίστα έχει όλες τις θερμοκρασίες που περιέχει και η στήλη Temp, τότε
+# θα γνωρίζουμε εαν εκείνη την ημέρα η θεμροκρασία κυμάνθηκε από 18 έως 22 βαθμούς κελσίου.
+filtered_df = grouped_df.filter(col("Temperatures").isNotNull()).withColumn(
+    "TemperatureInRange", expr("FILTER(Temperatures, temp -> temp >= 18 AND temp <= 22)"))
+
+# Επιλογή μόνο των απαραίτητων στηλών
+comparison_df = filtered_df.select("DateOnly", "Temperatures", "TemperatureInRange")
+
+# Έλεγχος των δύο στηλών και εκτύπωση True εάν οι δύο λίστες με τις θερμοκρασίες ταυτίζονται, διαφορετικά False
+comparison_df = comparison_df.withColumn(
+    "AreEqual", col("Temperatures") == col("TemperatureInRange")
+)
+
+# Φιλτράρισμα για εκτπύπωση των γραμμών με "AreEqual" ίσο με True
+result_df = comparison_df.filter(col("AreEqual") == True)
+
+# Εμφάνιση του αποτελέσματος
+print("Οι ημέρες που η θερμοκρασία κυμάνθηκε από 18 °C  έως 22 °C")
+result = result_df.select("DateOnly","Temperatures")
+result.show()
+# Υπολογισμός του αριθμού των ημερών
+days_count = result_df.select("DateOnly").distinct().count()
+
+print(f"Η θερμοκρασία κυμάνθηκε από 18 °C έως 22 °C για {days_count} ημέρες.")
